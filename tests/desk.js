@@ -1,0 +1,53 @@
+const { chromium } = require('playwright'); const path = require('path');
+const url = (q, h) => 'file://' + path.resolve(__dirname, '../app/test.html') + '?' + q + '#' + h;
+(async () => {
+  const b = await chromium.launch(); const res = []; const ok = (n, c, x) => res.push((c ? 'PASS ' : 'FAIL ') + n + (c ? '' : ' ' + JSON.stringify(x ?? '')));
+  const shot = (pg, n) => pg.screenshot({ path: path.resolve(__dirname, '../screens/' + n + '.png') });
+  for (const scheme of ['light', 'dark']) {
+    const ctx = await b.newContext({ viewport: { width: 1360, height: 860 }, deviceScaleFactor: 2, colorScheme: scheme });
+    const pg = await ctx.newPage(); const errs = []; pg.on('pageerror', (e) => errs.push(e.message));
+    await pg.goto(url('k' + scheme, 'home')); await pg.waitForTimeout(1500); await pg.evaluate(() => { localStorage.clear(); document.querySelectorAll('.toast').forEach((t) => t.remove()); });
+    const w = () => pg.evaluate(() => document.querySelector('.side').getBoundingClientRect().width);
+    ok(scheme + ' full sidebar at 1360', (await w()) === 264, await w());
+    const g = await pg.evaluate(() => { const t = document.querySelector('.top').getBoundingClientRect(); const s = document.querySelector('.stl-d').getBoundingClientRect(); return { mid: t.left + t.width / 2, smid: s.left + s.width / 2, av: !!document.querySelector('.top-r .stl-av'), tools: getComputedStyle(document.querySelector('.top .tools') || document.body).display }; });
+    ok(scheme + ' status line centred in top bar', Math.abs(g.mid - g.smid) < 3, g);
+    ok(scheme + ' avatar in top bar', g.av);
+    await shot(pg, 'k-full-' + scheme);
+    await pg.click('.rbtn'); await pg.waitForTimeout(400);
+    ok(scheme + ' collapse to rail', (await w()) === 72, await w());
+    await shot(pg, 'k-rail-' + scheme);
+    await pg.reload(); await pg.waitForTimeout(1300);
+    ok(scheme + ' rail choice remembered', (await w()) === 72, await w());
+    await pg.click('.sb-main a[href="#prompts"]'); await pg.waitForTimeout(400);
+    ok(scheme + ' rail link navigates', await pg.evaluate(() => location.hash === '#prompts' && document.querySelector('.sb-main a.on').getAttribute('href') === '#prompts'));
+    await pg.click('.rbtn'); await pg.waitForTimeout(400);
+    ok(scheme + ' expand back', (await w()) === 264);
+    await pg.click('.stl-inline'); await pg.waitForTimeout(300);
+    const pn = await pg.evaluate(() => { const p = document.querySelector('.stl-panel'); const s = document.querySelector('.stl-d'); if (!p) return null; const a = p.getBoundingClientRect(), c = s.getBoundingClientRect(); return { dx: Math.abs((a.left + a.width / 2) - (c.left + c.width / 2)), below: a.top >= c.bottom - 2 }; });
+    ok(scheme + ' panel drops under the line', pn && pn.dx < 4 && pn.below, pn);
+    await shot(pg, 'k-panel-' + scheme);
+    await pg.keyboard.press('Escape'); await pg.waitForTimeout(200);
+    await pg.click('.top-r .stl-av'); await pg.waitForTimeout(400);
+    const ac = await pg.evaluate(() => { const a = document.querySelector('.acct'); if (!a) return null; const r = a.getBoundingClientRect(); return { w: r.width, top: r.top, right: innerWidth - r.right }; });
+    ok(scheme + ' account popover top right', ac && ac.w === 360 && ac.top < 80 && ac.right < 30, ac);
+    await shot(pg, 'k-acct-' + scheme);
+    await pg.keyboard.press('Escape'); await pg.waitForTimeout(200);
+    ok(scheme + ' Escape closes account', await pg.evaluate(() => !document.querySelector('.acct')));
+    await pg.click('.sb-tools [data-act="pdSearch"]'); await pg.waitForTimeout(500);
+    ok(scheme + ' sidebar search focuses prompts search', await pg.evaluate(() => location.hash === '#prompts' && document.activeElement.matches('[data-f="q"]')));
+    // mid width
+    await pg.setViewportSize({ width: 1024, height: 800 }); await pg.waitForTimeout(400);
+    ok(scheme + ' rail by default at 1024', (await w()) === 72, await w());
+    await pg.click('.rbtn'); await pg.waitForTimeout(400);
+    const ov = await pg.evaluate(() => ({ w: document.querySelector('.side').getBoundingClientRect().width, main: document.querySelector('.main').getBoundingClientRect().left, scrim: getComputedStyle(document.querySelector('.rscrim')).display }));
+    ok(scheme + ' menu button opens sidebar over the page', ov.w === 280 && ov.main === 72 && ov.scrim === 'block', ov);
+    await shot(pg, 'k-over-' + scheme);
+    await pg.mouse.click(900, 500); await pg.waitForTimeout(300);
+    ok(scheme + ' clicking outside closes it', (await w()) === 72, await w());
+    await pg.click('.rbtn'); await pg.waitForTimeout(300); await pg.keyboard.press('Escape'); await pg.waitForTimeout(300);
+    ok(scheme + ' Escape closes it', (await w()) === 72);
+    ok(scheme + ' no errors', errs.length === 0, errs);
+    await ctx.close();
+  }
+  console.log(res.join('\n')); await b.close();
+})();

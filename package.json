@@ -1,0 +1,15 @@
+{
+  "name": "artifact-viz",
+  "private": true,
+  "description": "Viz – AI Visibility / GEO Tracker: a Claude artifact that tracks how Claude models mention a brand and scores a site's readiness for AI search.",
+  "scripts": {
+    "test": "node tests/run-all.js",
+    "test:phone": "node tests/phone.js",
+    "test:desktop": "node tests/desk.js",
+    "test:contrast": "node tests/qa2.js"
+  },
+  "devDependencies": {
+    "axe-core": "^4.10.2",
+    "playwright": "^1.49.0"
+  }
+}
