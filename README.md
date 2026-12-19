@@ -1,5 +1,7 @@
 # Viz – AI Visibility / GEO Tracker
 
+[![Open Viz](https://img.shields.io/badge/Open-Viz-007AFF?style=for-the-badge)](https://claude.ai/artifact/3uSp2f8JBngrC71RWmD4xn)
+
 A Claude artifact for a team to track how Claude models talk about their brand. It works without any outside service: every answer comes from Claude models, and data lives in the artifact's shared database.
 
 - **Prompt runs**: ask Claude models (with web search) the questions buyers ask. Viz records which brands each answer mentions, in what order, and which pages it cites.
@@ -22,11 +24,14 @@ app/                 the artifact as published
     runner.js        prompt runs: asking models, saving results, resume, recovery
     audit.js         site audit scoring
     charts.js        SVG charts
-    views.js         every page
+    views/           one file per page (shared.js first, index.js last builds window.V)
     sched.js         scheduled runs and audits
     status.js        status line, status panel, Account sheet
     app.js           shell, routing, sidebar / rail / phone menu, actions
 tests/               browser checks (Playwright) against app/test.html
+  unit/              Node tests for the maths: share of voice, mentions, branded prompts, audit scoring, URLs
+.github/workflows/   runs both on every push and pull request
+LICENSE              MIT License
 design/              design sheets
 ```
 
@@ -44,12 +49,20 @@ design/              design sheets
 
 The page treats data from the database as read-only and always writes copies. `tests/mock.js` freezes its sample data to catch code that edits it in place.
 
+## Links and web content are never trusted
+
+- **Links** from Claude's answers, search results, the database or pasted JSON go through `U.safeUrl`: http(s) only, no user name or password, no IP addresses, localhost or internal hosts, no odd ports, at most 2,048 characters. Anything else is shown as plain text, never as a link. Outside links open with `rel="noopener noreferrer nofollow ugc"` and no referrer.
+- **Websites** people type go through `U.cleanDomain`, which keeps only a bare public host (`https://www.Acme.com/pricing` → `acme.com`) and rejects anything else, so a "domain" can't carry extra text into a prompt.
+- **Web page text** sent to Claude (audit judging) is fenced with `U.untrusted` and labelled as data. Every prompt that can read the web (onboarding research, suggestions, the plan, the copy-paste audit prompt, scheduled tasks) says that instructions inside web content must be ignored. Scheduled audits only fetch the four expected addresses on the workspace's own domain.
+- **Pasted audit JSON** is parsed field by field, with types checked and lengths capped.
+
 ## Run the checks
 
 ```bash
 npm install
 npx playwright install chromium   # skip if Chromium for Playwright is already installed
-npm test
+npm test                 # unit tests, then browser checks
+npm run test:unit        # just the maths (no browser needed)
 ```
 
 Screenshots from the checks go to `screens/` (not committed).
@@ -57,3 +70,7 @@ Screenshots from the checks go to `screens/` (not committed).
 ## Updating the artifact
 
 The app is a multi-file Claude artifact. Publish the contents of `app/` (not `test.html`) with Claude's artifact tools, and update the `claude:search` meta tag in `index.html` when features change.
+
+## License
+
+[MIT](LICENSE)

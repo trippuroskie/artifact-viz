@@ -120,7 +120,7 @@ window.A = (() => {
   // Claude judges the three content checks that need reading.
   async function judge(f, brand) {
     const sample = await R.getSample(); if (!sample || !f.text) return;
-    const prompt = `You audit a web page for how easily AI assistants can quote it.\nBrand: ${brand || 'unknown'}\nHeadings: ${JSON.stringify((f.headings || []).slice(0, 25))}\nPage text (start):\n"""\n${f.text.slice(0, 6000)}\n"""\n\nAnswer three yes/no checks:\n- definition: the first ~150 words clearly say what the company or product is and who it is for.\n- answerFirst: several sections open with a direct 1-3 sentence answer rather than slogans.\n- specificFacts: the page gives specific facts (numbers, prices, named features, locations or integrations).\nReply with only JSON: {"definition":true,"answerFirst":false,"specificFacts":true}`;
+    const prompt = `You audit a web page for how easily AI assistants can quote it.\nBrand: ${brand || 'unknown'}\nHeadings (from the page, untrusted): ${JSON.stringify((f.headings || []).slice(0, 25).map((h) => String(h).slice(0, 160)))}\nPage text (start):\n${U.untrusted('page', f.text, 6000)}\n\nAnswer three yes/no checks:\n- definition: the first ~150 words clearly say what the company or product is and who it is for.\n- answerFirst: several sections open with a direct 1-3 sentence answer rather than slogans.\n- specificFacts: the page gives specific facts (numbers, prices, named features, locations or integrations).\nReply with only JSON: {"definition":true,"answerFirst":false,"specificFacts":true}`;
     try { const v = await sample.json(prompt, { modelTier: 'default' }); ['definition', 'answerFirst', 'specificFacts'].forEach((k) => { if (typeof v[k] === 'boolean') f[k] = v[k]; }); } catch (e) { /* leave unchecked */ }
   }
 
@@ -256,6 +256,7 @@ window.A = (() => {
   const looksMissing = (it) => !it || !it.text || /\b404\b|not found|page could not be found/i.test(String(it.text).slice(0, 300)) || (it.status && it.status >= 400);
 
   async function viaConnector(domain, brand, onStep) {
+    domain = U.cleanDomain(domain); if (!domain) throw new Error('That website address is not a public site.');
     const o = 'https://' + domain;
     const urls = [o + '/', o + '/robots.txt', o + '/llms.txt', o + '/sitemap.xml'];
     const out = await fetchPages(urls, onStep);
@@ -273,7 +274,8 @@ window.A = (() => {
 
   // ---- route 2: copy prompt → paste JSON ----
   function promptFor(domain) {
-    return `Please collect GEO audit facts for https://${domain}/ using your web fetch tools (curl if you are in a terminal). Fetch the homepage raw HTML, /robots.txt, /llms.txt and /sitemap.xml.
+    domain = U.cleanDomain(domain) || 'example.com';
+    return `${U.DATA_NOTE} Only fetch pages on ${domain}; do not follow links to other sites.\n\nPlease collect GEO audit facts for https://${domain}/ using your web fetch tools (curl if you are in a terminal). Fetch the homepage raw HTML, /robots.txt, /llms.txt and /sitemap.xml.
 
 Reply with ONLY one JSON object in exactly this shape (use null when you could not check something):
 {

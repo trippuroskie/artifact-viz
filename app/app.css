@@ -277,7 +277,7 @@ table.tbl{width:100%;border-collapse:collapse;font-size:15px}
   .crumbs .ws,.crumbs .ws-sep,.hide-m{display:none}
   .col2,.col1,.colh{flex-basis:100%}
   /* Floating icon-only tab bar: the current tab sits in a filled pill, like the Claude app */
-  .tabbar{display:flex;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom));z-index:35;width:min(360px,calc(100% - 32px));background:var(--bar);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border:.5px solid var(--line);border-radius:999px;padding:5px;gap:2px;box-shadow:0 8px 30px rgba(0,0,0,.16)}
+  .tabbar{display:flex;position:fixed;left:50%;transform:translateX(-50%);bottom:max(6px, calc(env(safe-area-inset-bottom) - 14px));z-index:35;width:min(360px,calc(100% - 32px));background:var(--bar);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border:.5px solid var(--line);border-radius:999px;padding:5px;gap:2px;box-shadow:0 8px 30px rgba(0,0,0,.16)}
   .tabbar a,.tabbar button{flex:1;display:grid;place-items:center;min-height:48px;border:0;border-radius:999px;background:transparent;color:var(--muted);cursor:pointer;transition:background .2s,color .2s;-webkit-tap-highlight-color:transparent}
   .tabbar a:active,.tabbar button:active{transform:scale(.92)}
   .tabbar .tb-ic{position:relative;display:grid;place-items:center}
@@ -529,3 +529,9 @@ html.lock,html.lock body{overflow:hidden}
 @keyframes fadeIn{from{opacity:0}}
 @keyframes pulse{50%{opacity:.35}}
 .wordmark{font-size:24px;font-weight:800;letter-spacing:-.04em;background:linear-gradient(135deg,var(--tint),#5E5CE6);-webkit-background-clip:text;background-clip:text;color:transparent}
+/* GitHub links (About row in Account, footer on Settings), as in Wordsmith */
+.acct-sec{margin:0 14px 6px;font-size:13px;font-weight:600;color:var(--muted)}
+.acct .ghrow .ic svg{width:17px;height:17px;fill:#fff;stroke:none}
+.acct .ghrow .t small{display:block;font-size:13px;color:var(--muted);margin-top:1px}
+.ghlink{display:flex;align-items:center;justify-content:center;gap:6px;width:max-content;margin:22px auto 8px;padding:7px 12px;border-radius:16px;color:var(--muted);font-size:13px;font-weight:500;text-decoration:none}
+.ghlink svg{width:16px;height:16px;fill:currentColor}.ghlink:hover,.ghlink:active{background:var(--fill);color:var(--ink)}

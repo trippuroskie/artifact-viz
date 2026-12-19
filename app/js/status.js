@@ -143,7 +143,9 @@ window.STL = (() => {
         <a class="row" href="#citations">${ic('globe', '#30B0C7')}<span class="t">Citations</span>${chev}</a>
         <a class="row" href="#recommendations">${ic('sparkle', '#FF9500')}<span class="t">Recommendations</span>${chev}</a></div>
       ${b ? `<div class="grp"><label class="row"><span class="t">Count prompts that name you</span><span class="switch"><input type="checkbox" role="switch" data-act="branded" ${S.st.includeBranded ? 'checked' : ''} aria-label="Count prompts that name you"><span></span></span></label></div><p class="foot">${b} prompt${b === 1 ? '' : 's'} name${b === 1 ? 's' : ''} ${esc(W.brand.name)}. Left out, share of voice shows only mentions Claude made unprompted.</p>` : ''}
-      <div class="grp"><a class="row" href="#configure">${ic('settings', '#8E8E93')}<span class="t">Workspace settings</span>${chev}</a></div></div>`;
+      <div class="grp"><a class="row" href="#configure">${ic('settings', '#8E8E93')}<span class="t">Workspace settings</span>${chev}</a></div>
+      <p class="acct-sec">About</p>
+      <div class="grp"><a class="row ghrow" href="${U.REPO_URL}" target="_blank" rel="noopener noreferrer"><span class="ic" style="background:#24292f">${U.GH_ICON}</span><span class="t">Source code<small>Open source on GitHub, MIT License</small></span><span class="chev">${icon('ext', 's14')}</span></a></div></div>`;
   }
 
   const runState = () => (liveRun() ? 'live' : stopped() ? 'stopped' : null);
