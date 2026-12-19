@@ -219,7 +219,7 @@
     auditFiles() {
       if (!guard()) return; const d = ui.draft.audit; const W = S.st.ws;
       if (!(d.robots || d.llms || d.html || '').trim()) { U.toast('Paste or drop at least one file.', true); return; }
-      busy('Scoring…', async (step) => { const f = await A.fromFiles({ robots: d.robots, llms: d.llms, html: d.html, domain: W.brand.domain, brand: W.brand.name }, step); await saveAudit('files', f); });
+      busy('Scoring…', async (step) => { const f = await A.fromFiles({ robots: d.robots, llms: d.llms, html: d.html, domain: U.cleanDomain(W.brand.domain), brand: W.brand.name }, step); await saveAudit('files', f); });
     },
     addComp() { ui.draft.brands.comps.push({ id: U.uid(), name: '', domain: '', aliases: '' }); render(); },
     rmComp(el) { ui.draft.brands.comps.splice(+el.dataset.v, 1); render(); },
@@ -246,7 +246,7 @@
     },
     async suggestMore() {
       if (!guard()) return; const W = S.st.ws; ui.busy = true; render();
-      try { const r = await R.suggest({ brand: W.brand.name, domain: W.brand.domain, industry: W.industry, count: 5 }); const n = await addPrompts((r && r.prompts) || []); U.toast(n ? `Added ${n} prompts` : 'No new prompts to add.'); }
+      try { const r = await R.suggest({ brand: W.brand.name, domain: U.cleanDomain(W.brand.domain), industry: W.industry, count: 5 }); const n = await addPrompts((r && r.prompts) || []); U.toast(n ? `Added ${n} prompts` : 'No new prompts to add.'); }
       catch (e) { U.toast(R.errCopy(e), true); } finally { ui.busy = false; render(); }
     },
     async suggest() {
@@ -283,13 +283,13 @@
       try {
         const s = V.auditResult(S.st.audits[0]); const me = S.brandsOf(W)[0];
         const runs = S.doneRuns().sort((a, b) => b.startedAt - a.startedAt); const r = runs[0];
-        const ctx = { brand: W.brand.name, domain: W.brand.domain, industry: [W.industry, W.description].filter(Boolean).join(' · '), score: s ? s.overall : null, fails: s ? (s.all || s.fixes).slice(0, 12).map((f) => f.title) : [], sov: null, rank: null, leader: null, gaps: [], sources: [] };
+        const ctx = { brand: W.brand.name, domain: U.cleanDomain(W.brand.domain), industry: [W.industry, W.description].filter(Boolean).join(' · '), score: s ? s.overall : null, fails: s ? (s.all || s.fixes).slice(0, 12).map((f) => f.title) : [], sov: null, rank: null, leader: null, gaps: [], sources: [] };
         if (r) {
           const a = S.agg(r); const rows = S.brandsOf(W).map((b) => ({ n: b.name, sov: S.brandRow(a, b.name).sov ?? 0 })).sort((x, y) => y.sov - x.sov);
           ctx.sov = S.brandRow(a, me.name).sov; ctx.rank = rows.findIndex((x) => x.n === me.name) + 1 + ' of ' + rows.length; ctx.leader = rows[0].n;
           const pText = {}; S.st.prompts.forEach((p) => (pText[p.id] = p.text));
           ctx.gaps = Object.entries(r.entries || {}).filter(([pid, byM]) => pText[pid] && !Object.values(byM).some((e) => (e.b || []).some((b) => b[0] === me.name))).map(([pid]) => pText[pid]).slice(0, 8);
-          ctx.sources = Object.entries(a.domains).sort((x, y) => y[1].a - x[1].a).slice(0, 8).map(([d]) => d);
+          ctx.sources = Object.entries(a.domains).sort((x, y) => y[1].a - x[1].a).map(([d]) => U.cleanDomain(d)).filter(Boolean).slice(0, 8);
         }
         const p = await R.plan(ctx);
         if (!p.items.length) { U.toast('Claude did not return a plan. Try again.', true); return; }
