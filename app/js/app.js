@@ -409,7 +409,7 @@
   // ---------- events ----------
   document.addEventListener('click', (e) => {
     const nav = e.target.closest('.acct a.row:not([data-act]), .stl-panel a');
-    if (nav) { const same = nav.getAttribute('href') === location.hash; ui.acctOpen = false; ui.stlOpen = false; if (same) { e.preventDefault(); render(); } return; }
+    if (nav) { const same = nav.getAttribute('href') === location.hash; ui.acctOpen = false; ui.stlOpen = false; if (same) { e.preventDefault(); render(); } else if (!(nav.getAttribute('href') || '').startsWith('#')) setTimeout(render, 0); return; }
     const el = e.target.closest('[data-act]'); if (!el || el.tagName === 'SELECT' || (el.tagName === 'INPUT' && el.type !== 'button')) return;
     if (el.tagName === 'A' && el.dataset.act === 'tab') { ui.settingsTab = el.dataset.v; return; }
     const fn = ACT[el.dataset.act]; if (fn) { e.preventDefault(); fn(el); }

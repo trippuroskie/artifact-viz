@@ -35,7 +35,7 @@
         + `<div style="display:flex;gap:8px"><button class="btn btn-p" data-act="saveModels" ${ro() || !m.models.length ? 'disabled' : ''}>Save</button></div>`
         + card('Sharing', '', `<div class="card-b small muted" style="line-height:1.6">Everyone you share this artifact with sees the same workspace. Contributors and Editors can run prompts, audits and change settings; Viewers can only look. Share it from the artifact's Share menu on claude.ai.</div>`);
     }
-    return `${roNote()}${tabs}<div class="stackv" style="max-width:920px">${body}</div>`;
+    return `${roNote()}${tabs}<div class="stackv" style="max-width:920px">${body}</div><a class="ghlink" href="${U.REPO_URL}" target="_blank" rel="noopener noreferrer" aria-label="Viz source code on GitHub, MIT License">${U.GH_ICON}<span>Open source on GitHub · MIT License</span></a>`;
   }
 
   Object.assign(VX, { settings });

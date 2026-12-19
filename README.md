@@ -1,5 +1,7 @@
 # Viz – AI Visibility / GEO Tracker
 
+[![Open Viz](https://img.shields.io/badge/Open-Viz-007AFF?style=for-the-badge)](https://claude.ai/artifact/3uSp2f8JBngrC71RWmD4xn)
+
 A Claude artifact for a team to track how Claude models talk about their brand. It works without any outside service: every answer comes from Claude models, and data lives in the artifact's shared database.
 
 - **Prompt runs**: ask Claude models (with web search) the questions buyers ask. Viz records which brands each answer mentions, in what order, and which pages it cites.
@@ -29,6 +31,7 @@ app/                 the artifact as published
 tests/               browser checks (Playwright) against app/test.html
   unit/              Node tests for the maths: share of voice, mentions, branded prompts, audit scoring, URLs
 .github/workflows/   runs both on every push and pull request
+LICENSE              MIT License
 design/              design sheets
 ```
 
@@ -67,3 +70,7 @@ Screenshots from the checks go to `screens/` (not committed).
 ## Updating the artifact
 
 The app is a multi-file Claude artifact. Publish the contents of `app/` (not `test.html`) with Claude's artifact tools, and update the `claude:search` meta tag in `index.html` when features change.
+
+## License
+
+[MIT](LICENSE)

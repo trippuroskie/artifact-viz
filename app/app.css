@@ -529,3 +529,9 @@ html.lock,html.lock body{overflow:hidden}
 @keyframes fadeIn{from{opacity:0}}
 @keyframes pulse{50%{opacity:.35}}
 .wordmark{font-size:24px;font-weight:800;letter-spacing:-.04em;background:linear-gradient(135deg,var(--tint),#5E5CE6);-webkit-background-clip:text;background-clip:text;color:transparent}
+/* GitHub links (About row in Account, footer on Settings), as in Wordsmith */
+.acct-sec{margin:0 14px 6px;font-size:13px;font-weight:600;color:var(--muted)}
+.acct .ghrow .ic svg{width:17px;height:17px;fill:#fff;stroke:none}
+.acct .ghrow .t small{display:block;font-size:13px;color:var(--muted);margin-top:1px}
+.ghlink{display:flex;align-items:center;justify-content:center;gap:6px;width:max-content;margin:22px auto 8px;padding:7px 12px;border-radius:16px;color:var(--muted);font-size:13px;font-weight:500;text-decoration:none}
+.ghlink svg{width:16px;height:16px;fill:currentColor}.ghlink:hover,.ghlink:active{background:var(--fill);color:var(--ink)}
