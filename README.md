@@ -2,6 +2,8 @@
 
 [![Open Viz](https://img.shields.io/badge/Open-Viz-007AFF?style=for-the-badge)](https://claude.ai/artifact/3uSp2f8JBngrC71RWmD4xn)
 
+[![Viz: share of voice dashboard on desktop and phone (sample data)](app/thumb.jpg)](https://claude.ai/artifact/3uSp2f8JBngrC71RWmD4xn)
+
 A Claude artifact for a team to track how Claude models talk about their brand. It works without any outside service: every answer comes from Claude models, and data lives in the artifact's shared database.
 
 - **Prompt runs**: ask Claude models (with web search) the questions buyers ask. Viz records which brands each answer mentions, in what order, and which pages it cites.
@@ -16,6 +18,7 @@ A Claude artifact for a team to track how Claude models talk about their brand. 
 ```
 app/                 the artifact as published
   index.html         entry page (real shared database)
+  thumb.jpg          cover image (1200×630), used as the artifact thumbnail
   test.html          the same app on sample data (loads tests/mock.js)
   app.css            all styles; iOS-style look, light and dark
   js/
