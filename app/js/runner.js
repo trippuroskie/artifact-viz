@@ -77,6 +77,21 @@ window.R = (() => {
   function letSleep() { try { wake && wake.release(); } catch (e) {} wake = null; }
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && live.running) { keepAwake(); live.beat && live.beat(); } });
 
+  // What a run asked of Claude. The app cannot see tokens or plan usage, only calls and time.
+  const newUsage = () => ({ answer: 0, search: 0, sentiment: 0, failed: 0, ms: 0, chars: 0, activeMs: 0, byModel: {} });
+  function tally(u, model, { ms, chars, search, sentiment: rated }) {
+    u.answer++; if (search) u.search++; if (rated) u.sentiment++;
+    u.ms += ms; u.chars += chars;
+    const b = u.byModel[model] || { n: 0, ms: 0, chars: 0 };
+    u.byModel[model] = { n: b.n + 1, ms: b.ms + ms, chars: b.chars + chars };
+  }
+  // Average seconds per answer from earlier runs with the same web-search setting, per model.
+  function secsPerAnswer(runs, model, web) {
+    let n = 0, ms = 0;
+    runs.forEach((r) => { if (!!r.webSearch !== !!web || !r.usage || !r.usage.byModel) return; const b = r.usage.byModel[model]; if (b && b.n) { n += b.n; ms += b.ms; } });
+    return n >= 3 ? ms / n / 1000 : null;
+  }
+
   // Pairs of a run that have no answer yet.
   const missingOf = (r) => { const out = []; (r.promptIds || []).forEach((pid) => (r.models || []).forEach((m) => { if (!(r.entries && r.entries[pid] && r.entries[pid][m])) out.push([pid, m]); })); return out; };
 
@@ -102,14 +117,14 @@ window.R = (() => {
       if (!tasks.length) { U.toast('Nothing left to run.'); return; }
       runId = old.id;
       const { id, ...data } = old;
-      run = { ...data, entries: JSON.parse(JSON.stringify(data.entries || {})), status: 'running', heartbeat: Date.now(), failed: 0, error: null, resumedAt: Date.now(), resumedBy: me || null, webSearch: !!(old.webSearch && canSearch()) };
+      run = { ...data, entries: JSON.parse(JSON.stringify(data.entries || {})), status: 'running', heartbeat: Date.now(), failed: 0, error: null, resumedAt: Date.now(), resumedBy: me || null, webSearch: !!(old.webSearch && canSearch()), usage: { ...newUsage(), ...(old.usage || {}), byModel: { ...((old.usage && old.usage.byModel) || {}) } } };
       try { await db.collection('runs').doc(runId).update({ status: 'running', heartbeat: run.heartbeat, failed: 0, error: null, resumedAt: run.resumedAt, resumedBy: run.resumedBy }); } catch (e) { U.toast('Could not resume the run. You may not have edit access.', true); return; }
     } else {
       const prompts = S.st.prompts.filter((p) => promptIds.includes(p.id));
       tasks = []; prompts.forEach((p) => models.forEach((m) => tasks.push({ p, m })));
       runId = 'r' + Date.now().toString(36);
       const n0 = S.st.runs.length ? Math.max(...S.st.runs.map((r) => r.number || 0)) + 1 : 1;
-      run = { number: n0, status: 'running', startedAt: Date.now(), heartbeat: Date.now(), startedBy: me || null, models, promptIds: prompts.map((p) => p.id), webSearch: !!(webSearch && canSearch()), total: tasks.length, done: 0, failed: 0, entries: {}, fallbacks: 0, brands: brands.map((b) => b.name), primary: ws.brand.name };
+      run = { number: n0, status: 'running', startedAt: Date.now(), heartbeat: Date.now(), startedBy: me || null, models, promptIds: prompts.map((p) => p.id), webSearch: !!(webSearch && canSearch()), total: tasks.length, done: 0, failed: 0, entries: {}, fallbacks: 0, usage: newUsage(), brands: brands.map((b) => b.name), primary: ws.brand.name };
       try { await db.collection('runs').doc(runId).set(run); } catch (e) { U.toast('Could not start the run. You may not have edit access.', true); return; }
     }
     const ref = db.collection('runs').doc(runId); const n = run.number;
@@ -126,10 +141,13 @@ window.R = (() => {
       while (i < tasks.length && !fatal && !live.ctl.signal.aborted) {
         const { p, m } = tasks[i++]; live.asking = m;
         try {
+          const t0 = Date.now();
           const res = await ask(p.text, m, run.webSearch, live.ctl.signal);
+          const askMs = Date.now() - t0;
           const text = res.text || '';
           const hits = detect(text, brands);
           const sent = await sentiment(text, hits);
+          tally(run.usage, m, { ms: askMs, chars: text.length, search: run.webSearch, sentiment: hits.length > 0 });
           const sources = (res.sources || []).map((s) => ({ url: U.safeUrl(s.url) || '', title: String(s.title || '').slice(0, 200) })).filter((s) => s.url).slice(0, 20);
           const domains = sources.map((s) => U.domainOf(s.url)).filter(Boolean);
           // modelApplied is absent when another model answered (or the viewer's app can't say).
@@ -141,22 +159,24 @@ window.R = (() => {
           });
           run.entries = { ...run.entries, [p.id]: { ...(run.entries[p.id] || {}), [m]: { b: hits.map((h) => [h.name, h.pos, sent[h.name] ?? null]), d: domains, n: sources.length } } };
           run.done++; if (fellBack) run.fallbacks++;
-          save({ done: run.done, entries: run.entries, fallbacks: run.fallbacks });
+          save({ done: run.done, entries: run.entries, fallbacks: run.fallbacks, usage: run.usage });
         } catch (e) {
           if (e && e.code === 'cancelled') break;
           if (e && (FATAL.includes(e.code) || (e.code === 'rate_limited'))) { fatal = e; break; }
-          run.failed++; save({ failed: run.failed });
+          run.failed++; run.usage.failed = (run.usage.failed || 0) + 1; save({ failed: run.failed, usage: run.usage });
           console.warn('task failed', p.id, m, e);
         }
       }
     }
+    const pass0 = Date.now();
     await Promise.all([worker(), worker()]);
+    run.usage.activeMs = (run.usage.activeMs || 0) + (Date.now() - pass0);
     clearInterval(renew); letSleep(); live.beat = null; live.asking = null;
     const cancelled = live.ctl.signal.aborted;
     // A resumed run can still end up complete; judge by what is saved, not only this pass.
     const complete = !missingOf(run).length;
     const status = cancelled ? 'cancelled' : complete ? 'completed' : fatal ? (run.done ? 'partial' : 'failed') : run.failed ? (run.done ? 'partial' : 'failed') : 'completed';
-    save({ status, finishedAt: Date.now(), error: fatal ? errCopy(fatal) : null });
+    save({ status, finishedAt: Date.now(), error: fatal ? errCopy(fatal) : null, usage: run.usage });
     await chain;
     live.running = false; live.ctl = null; live.notice = ''; S.changed();
     if (fatal) U.toast(errCopy(fatal), true);
@@ -230,5 +250,5 @@ window.R = (() => {
   }
   const R_missing = (r) => missingOf(r).length;
 
-  return { heal, missingOf, research, plan, live, getSample, canSearch, start, cancel, suggest, errCopy, detect, limits: () => limits, sample: () => sample };
+  return { heal, missingOf, research, plan, live, getSample, canSearch, start, cancel, suggest, errCopy, detect, secsPerAnswer, limits: () => limits, sample: () => sample };
 })();
